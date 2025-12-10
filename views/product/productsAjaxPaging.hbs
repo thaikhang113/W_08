@@ -1,0 +1,77 @@
+<div id="products" class="row row-cols-1 row-cols-md-3 g-4"></div>
+<nav class="mt-4">
+    <ul class="pagination justify-content-center"></ul>
+</nav>
+
+<script>
+    async function loadPage(page) {
+        const res = await fetch('/ajax', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ page })
+        });
+        
+        const data = await res.json();
+        const productsContainer = document.getElementById('products');
+        productsContainer.innerHTML = '';
+        
+        data.products.forEach(product => {
+            productsContainer.innerHTML += createProductCard(product);
+        });
+        
+        createPagination(data.totalPages, data.page);
+    }
+
+    function createProductCard(product) {
+        return `
+        <div class="col">
+            <div class="card h-100 shadow">
+                <div class="ratio ratio-1x1">
+                    <img src="/imgs/p${product.id}.png" class="img-card-top" alt="${product.title}">
+                </div>
+                <div class="card-body mt-2">
+                    <h4 class="card-title">${product.title}</h4>
+                    <p class="card-text text-truncate mt-3">${product.description}</p>
+                </div>
+                <div class="card-footer text-center">
+                    <a class="btn btn-primary" href="/products/${product.id}">Xem chi tiết</a>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function createPagination(totalPages, currentPage) {
+        const paginationContainer = document.querySelector('.pagination');
+        paginationContainer.innerHTML = '';
+        
+        const prevClass = currentPage > 1 && totalPages > 1 ? 'page-item' : 'page-item disabled';
+        paginationContainer.innerHTML += `
+            <li class="${prevClass}">
+                <a class="page-link" href="javascript:void(0)" onclick="loadPage(${currentPage - 1})" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>`;
+            
+        for (let i = 1; i <= totalPages; i++) {
+            const pageClass = i === currentPage ? 'page-item active' : 'page-item';
+            paginationContainer.innerHTML += `
+            <li class="${pageClass}">
+                <a class="page-link" href="javascript:void(0)" onclick="loadPage(${i})">${i}</a>
+            </li>`;
+        }
+
+        const nextClass = currentPage < totalPages && totalPages > 1 ? 'page-item' : 'page-item disabled';
+        paginationContainer.innerHTML += `
+            <li class="${nextClass}">
+                <a class="page-link" href="javascript:void(0)" onclick="loadPage(${currentPage + 1})" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadPage(1);
+    });
+</script>
